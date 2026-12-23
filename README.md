@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # CRM load tests (k6)
 
 Current step: login and create lead, with one user (smoke). There are no load profiles yet.
@@ -78,3 +79,6 @@ On Linux or macOS use `bash scripts/run.sh inspect` and `JOURNEY=create-lead bas
 | `docs/migration-map.md` | Analysis of the Locust project |
 
 Empty for now: `data/`, `ci/`.
+=======
+# simplecrm-k6-test
+>>>>>>> 0c7864f05e88453213cdc9183c4d92a0002f3ca0
