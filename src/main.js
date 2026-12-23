@@ -3,6 +3,7 @@ import { getEnvironment } from '../config/environments.js';
 import { smoke } from '../config/profiles/smoke.js';
 import { access } from './journeys/access.js';
 import { createLead } from './journeys/create-lead.js';
+import { failOnError } from './lib/checks.js';
 
 const JOURNEYS = { access, 'create-lead': createLead };
 const PROFILES = { smoke };
@@ -24,7 +25,7 @@ export function setup() {
 }
 
 export default async function () {
-  await journey();
+  await failOnError(journey);
 }
 
 function choose(choices, name, variable) {

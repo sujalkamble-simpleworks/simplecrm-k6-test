@@ -21,6 +21,16 @@ export function expectTrue(condition, step, expectation) {
   return ok;
 }
 
+// k6 reports success even when the script itself crashes, so record a crash as a failed check.
+export async function failOnError(run) {
+  try {
+    await run();
+  } catch (error) {
+    check(null, { 'script: ran without errors': () => false });
+    throw error;
+  }
+}
+
 // The parsed JSON body, or {} when the body is empty or not JSON.
 export function jsonBody(response) {
   try {

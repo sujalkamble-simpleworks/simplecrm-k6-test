@@ -4,7 +4,7 @@ import { sleep } from 'k6';
 import { getEnvironment } from '../config/environments.js';
 import { smokeThresholds } from '../config/thresholds.js';
 import { deleteLead, searchLeads } from '../src/api/leads.js';
-import { expectStatus, expectTrue, jsonBody } from '../src/lib/checks.js';
+import { expectStatus, expectTrue, failOnError, jsonBody } from '../src/lib/checks.js';
 import { endSession, getSession } from '../src/lib/session.js';
 import { listRecords } from '../src/payloads/layout.js';
 import { leadName } from '../src/payloads/lead.js';
@@ -25,11 +25,13 @@ export function setup() {
 }
 
 export default async function () {
-  const session = await getSession();
-  if (session) {
-    cleanUp(session.headers, getEnvironment().testId);
-    endSession();
-  }
+  await failOnError(async () => {
+    const session = await getSession();
+    if (session) {
+      cleanUp(session.headers, getEnvironment().testId);
+      endSession();
+    }
+  });
 }
 
 function cleanUp(headers, runId) {

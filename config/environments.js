@@ -37,11 +37,20 @@ function loadEnvironment() {
   }
 
   // Same default as Locust: the password is already encrypted and is sent unchanged.
-  const encrypted = (__ENV.CRM_PASSWORD_ENCRYPTED || 'true').trim().toLowerCase();
+  const setting = (__ENV.CRM_PASSWORD_ENCRYPTED || 'true').trim().toLowerCase();
+  const passwordEncrypted = ['1', 'true', 'yes', 'on'].includes(setting);
+  // Encrypted values are hundreds of characters long, so a mix-up is easy to spot.
+  if (passwordEncrypted !== __ENV.CRM_PASSWORD.length > 100) {
+    throw new Error(
+      passwordEncrypted
+        ? 'CRM_PASSWORD looks like a normal password. Set CRM_PASSWORD_ENCRYPTED=false.'
+        : 'CRM_PASSWORD looks already encrypted. Enter the normal password instead.'
+    );
+  }
 
   return {
     testId,
-    passwordEncrypted: ['1', 'true', 'yes', 'on'].includes(encrypted),
+    passwordEncrypted,
     baseUrl: checkHost(__ENV.CRM_HOST.trim()),
     credentials: {
       clientId: __ENV.CRM_CLIENT_ID,

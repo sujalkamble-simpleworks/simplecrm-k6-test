@@ -12,6 +12,7 @@ Current step: login and create lead, with one user (smoke). There are no load pr
 
 Each instance has its own settings file. Use the normal password with `CRM_PASSWORD_ENCRYPTED=false`:
 k6 gets the instance's public key and encrypts the password at each login, like the login page does.
+On Windows, `scripts/set-password.ps1 -Instance <name>` asks for the password and saves it for you.
 
 | File | Run with |
 | --- | --- |
@@ -72,6 +73,7 @@ On Linux or macOS use `bash scripts/run.sh inspect` and `JOURNEY=create-lead bas
 | `src/lib/password.js` | Encrypts the password (RSA-OAEP, SHA-256) |
 | `src/lib/checks.js` | Checks and error messages, with credentials masked |
 | `scripts/run.ps1`, `scripts/run.sh` | Load the instance settings and start k6 |
+| `scripts/set-password.ps1` | Asks for the password and saves it in the settings file |
 | `scripts/cleanup.js` | Lists or deletes the leads of one run |
 | `docs/migration-map.md` | Analysis of the Locust project |
 
