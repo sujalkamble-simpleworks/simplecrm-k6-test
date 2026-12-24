@@ -4,6 +4,8 @@
 // - type is checked before name, so a checkbox called email_opt_out stays a checkbox
 // - number words must match a whole part of the name, so "corporate" no longer matches "rate"
 // - start dates are generated first, so an end date is always later
+// - a currency that comes with options is one of those options, not an amount
+import { pick, randomInt } from '../lib/random.js';
 
 // These need a real related record, an upload, or a value computed by the server.
 const SKIPPED_TYPES = [
@@ -62,9 +64,10 @@ function generateValue(field, context) {
       const option = pick(enumOptions(field));
       return option === null ? null : [option];
     }
+    case 'currency':
+      return field.options ? pick(enumOptions(field)) : randomAmount();
     case 'int':
       return randomInt(1, 10000);
-    case 'currency':
     case 'decimal':
     case 'float':
       return randomAmount();
@@ -84,6 +87,9 @@ function generateValue(field, context) {
   }
   if (name.includes('phone') || name.includes('mobile') || type === 'phone') {
     return `000${String(randomInt(0, 9999999)).padStart(7, '0')}`;
+  }
+  if (name.includes('address_')) {
+    return addressValue(name); // the convert screen gives these the type varchar
   }
   if (name === 'first_name') {
     return pick(FIRST_NAMES);
@@ -112,7 +118,7 @@ function generateValue(field, context) {
 }
 
 // Options arrive as { key: label }, as [{ value, label }] or as [value]. Blank entries are placeholders.
-function enumOptions(field) {
+export function enumOptions(field) {
   const raw = field.options || [];
   const values = Array.isArray(raw)
     ? raw.map((item) => (item && typeof item === 'object' ? item.value : item))
@@ -152,14 +158,6 @@ function addressValue(name) {
 
 function nameOf(field) {
   return (field.name || '').toLowerCase();
-}
-
-function pick(list) {
-  return list.length > 0 ? list[randomInt(0, list.length - 1)] : null;
-}
-
-function randomInt(min, max) {
-  return min + Math.floor(Math.random() * (max - min + 1));
 }
 
 function randomAmount() {

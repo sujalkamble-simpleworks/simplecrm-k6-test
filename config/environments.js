@@ -52,6 +52,7 @@ function loadEnvironment() {
     testId,
     passwordEncrypted,
     baseUrl: checkHost(__ENV.CRM_HOST.trim()),
+    aesKey: __ENV.CRM_AES_KEY || '', // only for instances that encrypt their responses
     credentials: {
       clientId: __ENV.CRM_CLIENT_ID,
       clientSecret: __ENV.CRM_CLIENT_SECRET,
