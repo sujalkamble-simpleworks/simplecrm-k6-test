@@ -2,21 +2,28 @@ import { check } from 'k6';
 import { getEnvironment } from '../../config/environments.js';
 
 // Records a check for the step and logs the CRM's reason when it fails.
-export function expectStatus(response, step, statuses) {
-  const ok = check(response, {
-    [`${step}: status is ${statuses.join(' or ')}`]: (r) => statuses.includes(r.status),
-  });
+// `module` is the CRM module, if any. It is added to the log and as a tag.
+export function expectStatus(response, step, statuses, module = null) {
+  const ok = check(
+    response,
+    { [`${step}: status is ${statuses.join(' or ')}`]: (r) => statuses.includes(r.status) },
+    module ? { module } : {}
+  );
   if (!ok) {
-    console.error(`${step} failed: HTTP ${response.status}. ${describeError(response)}`);
+    console.error(`${step}${module ? ` (${module})` : ''} failed: HTTP ${response.status}. ${describeError(response)}`);
   }
   return ok;
 }
 
 // Records a check for any other condition and logs it when it fails.
-export function expectTrue(condition, step, expectation) {
-  const ok = check(null, { [`${step}: ${expectation}`]: () => Boolean(condition) });
+export function expectTrue(condition, step, expectation, module = null) {
+  const ok = check(
+    null,
+    { [`${step}: ${expectation}`]: () => Boolean(condition) },
+    module ? { module } : {}
+  );
   if (!ok) {
-    console.error(`${step} failed: expected "${expectation}"`);
+    console.error(`${step}${module ? ` (${module})` : ''} failed: expected "${expectation}"`);
   }
   return ok;
 }

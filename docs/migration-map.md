@@ -100,7 +100,7 @@ All paths start with `/Api/V8`. **H** means these headers: `Authorization: <toke
 | 17 | PATCH `/bulkActions/massUpdate` + ts | `{action:"update", data:{type, id:[1-3 ids], attributes:{assigned_user_id, assigned_user_name}}}` | 200, 201 | | `PATCH /bulkActions/massUpdate` |
 | 18 | GET `/moreActions?action=export&actionModuleType={module}` + ts | | 200, valid JSON | | `GET /moreActions?action=export` |
 | 19 | POST `/bulkActions/massExport` + ts | `{action:"export", data:{type, id:[1-5 ids]}}` | 200, 201 | | `POST /bulkActions/massExport` |
-| 20 | GET `/calendarlayout/calendarview/1` with Sunday-Saturday dates, `calendarType=agendaWeek`, `userData[]=1`, ts | | 200 | | `GET /calendarlayout/calendarview` |
+| 20 | GET `/calendarlayout/calendarview/1` with Sunday-Saturday dates, `calendarType=agendaWeek`, `userData[]=1`, ts | | 200 | Activities in `data.calendardata[]` (k6 checks this, Locust does not) | `GET /calendarlayout/calendarview` |
 | 21 | GET `/layout/DetailView/{module}/1/{id}` + ts | | 200 | | `GET /layout/DetailView/:module/:id` (probe only) |
 | 22 | GET `/dashboard/0` | | 200 | | `GET /dashboard/:id` (probe only) |
 | 23 | GET `/license/status` | | 200 | | `GET /license/status` (probe only) |
@@ -109,6 +109,8 @@ All paths start with `/Api/V8`. **H** means these headers: `Authorization: <toke
 All requests except login send H. The module name will be a separate `module` tag, so results can still be split per module without creating a metric name for each one.
 
 **Modules (15, from `modules.json`):** AOK_KnowledgeBase, AOS_Invoices, AOS_Product_Categories, AOS_Products, AOS_Quotes, Accounts, Calls, Cases, Contacts, Documents, Leads, Meetings, Notes, Opportunities, Tasks. The list is produced by `fetch_modules.py`, which keeps modules the user can create in and drops Emails, AOR_Reports and scrm_Feedback.
+
+**Decision, 2026-12-24:** k6 uses every module that `scripts/fetch-modules.js` finds for the instance. On baseline-dev that is 18: the 15 above plus `scrm_Quality`, `scrm_Test` and `scrm_test_product`.
 
 ## 4. Auth
 
@@ -155,6 +157,20 @@ Date rules: start is within the next 30 days; end is 30-240 minutes after start;
 ### 5.3 Lead conversion
 
 A flat body with `module`, `record`, `action: "ConvertLead"` and prefixed fields. It creates a Contact, an Account and an Opportunity. Notes, Calls, Meetings and Tasks fields are sent empty. The close date uses `DD/MM/YYYY`, unlike every other date.
+
+**In k6** the fields come from the convert screen itself (#12), which returns them in the same layout as CreateView. On baseline-dev these are the same 40 fields that Locust sends. Values that the screen copied from the lead are kept. k6 also checks `data.createdRecords` in the reply to #13.
+
+### 5.4 How ListView behaves (checked on baseline-dev, 2026-12-24)
+
+- **It remembers searches.** A ListView request with a filter changes what later requests without a filter return, for the same user and in later sessions too. A search with `like "%%"` clears it. VUs that share a login therefore change each other's lists: use separate test users for load tests.
+- **It leaves out one record per full page.** `page[size]=20` returns 19 records and `page[size]=40` returns 39. In Leads, one record on the page of 40 was on neither of the two pages of 20.
+
+### 5.5 How mass export behaves (checked on baseline-dev, 2026-12-24)
+
+- The reply is HTTP 201 with one new record (`data.id`, `is_read`, `description`, ...), not the exported file. The fields look like a notification for the user. Not confirmed: the file is probably made in the background.
+- The response time therefore probably does not include making the file. Watch the background workers during load tests.
+- Every export leaves one of these records behind. `scripts/cleanup.js` does not remove them.
+- The export dialog offers csv and xlsx. Locust does not send a choice, so k6 does not either.
 
 ## 6. Config keys
 
@@ -253,11 +269,16 @@ Example only: a peak of 100 req/s would need about 79 iterations/s, and roughly 
 | `loginload.py` | `src/journeys/login-logout` |
 | `listview_users.py` | `src/journeys/listview-sweep` |
 | `crudoperation.py` | `src/journeys/crud` |
-| `leadsflow.py`, lead tasks | `src/journeys/lead-create`, `src/journeys/lead-convert` |
-| Other `self_harvesting.py` tasks | `src/journeys/` read, browse, search, update, calendar, mass-update, mass-export |
+| `leadsflow.py`, lead tasks | `src/journeys/convert-lead.js` (creates a lead, then converts it) |
+| `self_harvesting.py`, `create_record_task` | `src/journeys/create-record.js`. Opens the form before every record, as a user does; Locust opens it once per module. Skips modules with a required field it cannot fill in: on baseline-dev, Documents (`filename`) and AOK_KnowledgeBase (`author`) |
+| `self_harvesting.py`, `update_record_task` | `src/journeys/update-record.js`. Only updates records that the same VU created, one per module, which fixes B8 for updates. The first pick of a module therefore costs a form and a create on top of the update |
+| `self_harvesting.py`, `calendar_view_task` | `src/journeys/calendar.js`. TODO: like Locust it always opens the calendar of user 1 (admin); open each test user's own calendar once there are separate test users |
+| `self_harvesting.py`, `mass_export_task` | `src/journeys/mass-export.js`. Opens a list first when it knows no records yet; Locust skips the export then |
+| `self_harvesting.py`, search tasks | `src/journeys/search-panel.js` and `src/journeys/filtered-search.js`. Result IDs are read with the shared list parser, which fixes B3. On baseline-dev the panel lists its fields under `data.attributes.basic_search`, with dropdowns of type `multienum`. Locust cannot read that, so there its filtered search always searches `name` for "a". k6 reads it, and reports and skips a panel without searchable fields |
+| Other `self_harvesting.py` tasks | `src/journeys/` mass-update |
 | Task weights | `config/traffic-mix.js` |
 | `faker_utils.py`, `utils/payloads.py` | `src/payloads/` |
-| `modules.json` | `data/modules.json` |
+| `modules.json` | `data/modules.<host>.json` |
 | `rate_limit probes/` | Not ported unless you want them (Q10) |
 
 **Phase 2 flow, login plus create lead:** #1 login, #3 navigation, #4 config, #7 CreateView for Leads, #8 create lead.

@@ -2,10 +2,39 @@
 import { getEnvironment } from '../config/environments.js';
 import { smoke } from '../config/profiles/smoke.js';
 import { access } from './journeys/access.js';
-import { createLead } from './journeys/create-lead.js';
+import { viewCalendar } from './journeys/calendar.js';
+import { convertLead } from './journeys/convert-lead.js';
+import { createRecord } from './journeys/create-record.js';
+import { filteredSearch } from './journeys/filtered-search.js';
+import { listRecords } from './journeys/list-records.js';
+import { massExport } from './journeys/mass-export.js';
+import { readRecord } from './journeys/read-record.js';
+import { searchPanel } from './journeys/search-panel.js';
+import { updateRecord } from './journeys/update-record.js';
 import { failOnError } from './lib/checks.js';
+import { getModules } from './lib/modules.js';
 
-const JOURNEYS = { access, 'create-lead': createLead };
+const JOURNEYS = {
+  access,
+  calendar: viewCalendar,
+  'convert-lead': convertLead,
+  'create-record': createRecord,
+  'filtered-search': filteredSearch,
+  'list-records': listRecords,
+  'mass-export': massExport,
+  'read-record': readRecord,
+  'search-panel': searchPanel,
+  'update-record': updateRecord,
+};
+const NEED_MODULE_LIST = [
+  'create-record',
+  'filtered-search',
+  'list-records',
+  'mass-export',
+  'read-record',
+  'search-panel',
+  'update-record',
+];
 const PROFILES = { smoke };
 
 // The defaults are the safest choice: one user who creates nothing.
@@ -22,6 +51,9 @@ export const options = {
 export function setup() {
   const { baseUrl, testId } = getEnvironment();
   console.log(`Target: ${baseUrl} | journey: ${journeyName} | profile: ${profileName} | run ID: ${testId}`);
+  if (NEED_MODULE_LIST.includes(journeyName)) {
+    console.log(`Modules: ${getModules().length}`);
+  }
 }
 
 export default async function () {

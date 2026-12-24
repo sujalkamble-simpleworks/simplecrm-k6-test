@@ -1,0 +1,74 @@
+[
+  {
+    "label": "Knowledge Base",
+    "moduleName": "AOK_KnowledgeBase"
+  },
+  {
+    "label": "Invoices",
+    "moduleName": "AOS_Invoices"
+  },
+  {
+    "moduleName": "AOS_Product_Categories",
+    "label": "Products - Categories"
+  },
+  {
+    "label": "Products",
+    "moduleName": "AOS_Products"
+  },
+  {
+    "label": "Quotes",
+    "moduleName": "AOS_Quotes"
+  },
+  {
+    "label": "Accounts",
+    "moduleName": "Accounts"
+  },
+  {
+    "label": "Calls",
+    "moduleName": "Calls"
+  },
+  {
+    "label": "Tickets",
+    "moduleName": "Cases"
+  },
+  {
+    "label": "Contacts",
+    "moduleName": "Contacts"
+  },
+  {
+    "moduleName": "Documents",
+    "label": "Documents"
+  },
+  {
+    "label": "Leads",
+    "moduleName": "Leads"
+  },
+  {
+    "moduleName": "Meetings",
+    "label": "Meetings"
+  },
+  {
+    "label": "Notes",
+    "moduleName": "Notes"
+  },
+  {
+    "label": "Opportunities",
+    "moduleName": "Opportunities"
+  },
+  {
+    "label": "Tasks",
+    "moduleName": "Tasks"
+  },
+  {
+    "label": "Quality",
+    "moduleName": "scrm_Quality"
+  },
+  {
+    "label": "Test",
+    "moduleName": "scrm_Test"
+  },
+  {
+    "label": "Test Product",
+    "moduleName": "scrm_test_product"
+  }
+]
