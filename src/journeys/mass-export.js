@@ -20,7 +20,7 @@ export async function massExport() {
       exportFrom(session, module);
     }
   }
-  thinkTime(5, 11); // Locust waits 4-8 s after this task, plus its general 1-3 s
+  thinkTime(1, 3); // shorter than Locust, which waits longer after this task
 }
 
 function exportFrom(session, module) {

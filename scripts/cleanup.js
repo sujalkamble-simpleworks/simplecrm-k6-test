@@ -3,7 +3,7 @@
 import { sleep } from 'k6';
 import { getEnvironment } from '../config/environments.js';
 import { smokeThresholds } from '../config/thresholds.js';
-import { deleteRecord, getCreateForm, searchRecords } from '../src/api/records.js';
+import { clearSearch, deleteRecord, getCreateForm, searchRecords } from '../src/api/records.js';
 import { expectStatus, expectTrue, failOnError, jsonBody } from '../src/lib/checks.js';
 import { getAllModules } from '../src/lib/modules.js';
 import { endSession, getSession } from '../src/lib/session.js';
@@ -85,12 +85,10 @@ function deleteAll(headers, { module, nameKey, ids }, runId) {
   return deleted;
 }
 
-// Finds the run's records in one module, then clears the search. The CRM remembers the last search of
-// each user and applies it to every list they open, so without this the user would see an empty list.
+// Finds the run's records in one module, then clears the search so that the user's list is complete again.
 function findRecords(headers, module, nameKey, runId) {
   const ids = findIds(headers, module, nameKey, runId);
-  const everything = { field: nameKey, operator: 'like', value: '' };
-  const response = waitOutRateLimit(() => searchRecords(headers, module, everything, 1));
+  const response = waitOutRateLimit(() => clearSearch(headers, module, nameKey));
   expectStatus(response, 'clear the search', [200], module);
   return ids;
 }

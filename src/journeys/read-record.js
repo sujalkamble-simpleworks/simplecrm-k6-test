@@ -17,7 +17,7 @@ export async function readRecord() {
       readOne(session, module, pickIds(module, 1)[0]);
     }
   }
-  thinkTime(2, 6); // Locust waits 1-3 s after this task, plus its general 1-3 s
+  thinkTime(1, 3); // shorter than Locust, which waits longer after this task
 }
 
 function readOne(session, module, id) {

@@ -1,12 +1,13 @@
 import exec from 'k6/execution';
-import { searchRecords } from '../api/records.js';
-import { expectTrue } from '../lib/checks.js';
+import { clearSearch, searchRecords } from '../api/records.js';
+import { expectStatus, expectTrue } from '../lib/checks.js';
 import { logFirst } from '../lib/log.js';
 import { getModules } from '../lib/modules.js';
 import { randomInt, shuffle } from '../lib/random.js';
 import { rememberIds } from '../lib/record-ids.js';
 import { getSession } from '../lib/session.js';
 import { thinkTime } from '../lib/think-time.js';
+import { nameField } from '../payloads/record.js';
 import { buildFilter } from '../payloads/search.js';
 import { openFrontPage } from './front-page.js';
 import { readIds } from './list-records.js';
@@ -22,7 +23,7 @@ export async function filteredSearch() {
     openFrontPage(session);
     searchRandomModule(session);
   }
-  thinkTime(4, 9); // Locust waits 3-6 s after this task, plus its general 1-3 s
+  thinkTime(1, 3); // shorter than Locust, which waits longer after this task
 }
 
 function searchRandomModule(session) {
@@ -39,6 +40,11 @@ function searchRandomModule(session) {
     }
     if (fieldsByModule[module].length > 0) {
       search(session, module, buildFilter(fieldsByModule[module]));
+      // Locust does not clear its searches, so its later lists are shorter than normal.
+      const nameKey = nameField(fieldsByModule[module]);
+      if (nameKey) {
+        expectStatus(clearSearch(session.headers, module, nameKey), 'clear the search', [200], module);
+      }
       return;
     }
   }
