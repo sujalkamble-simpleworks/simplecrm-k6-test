@@ -9,11 +9,14 @@
 const SKIPPED_TYPES = [
   'relate', 'parent', 'link', 'id', 'image', 'file', 'html', 'iframe', 'line_item', 'function', 'readonly',
 ];
+// User fields are set to the admin user, as in Locust.
 const USER_FIELDS = ['assigned_user_name', 'modified_by_name', 'created_by_name'];
+// A text field whose name contains one of these words gets a number.
 const NUMBER_WORDS = [
   'amount', 'price', 'cost', 'discount', 'tax', 'shipping', 'rate', 'total', 'subtotal', 'unit',
 ];
 
+// Fake values to pick from.
 const FIRST_NAMES = ['Asha', 'Daniel', 'Grace', 'Imran', 'Maria', 'Noah', 'Priya', 'Tomas'];
 const LAST_NAMES = ['Carter', 'Fernandes', 'Iyer', 'Khan', 'Lopez', 'Novak', 'Patel', 'Reed'];
 const CITIES = ['Lakeside', 'Northfield', 'Riverton', 'Springdale'];
@@ -21,14 +24,17 @@ const STATES = ['Colorado', 'Ohio', 'Oregon', 'Texas'];
 const COUNTRIES = ['Canada', 'India', 'Kenya', 'Spain'];
 const WORDS = ['amber', 'branch', 'copper', 'delta', 'harbor', 'meadow', 'orbit', 'signal', 'timber', 'velvet'];
 
+// One day in milliseconds.
 const DAY = 24 * 60 * 60 * 1000;
 
 // Returns { fieldName: value }, leaving out fields that have no usable value.
 // `marker` is the unique ID of this record; it keeps email addresses unique.
 export function buildAttributes(fields, marker) {
+  // Start fields go first, so end dates can be set after them.
   const isStart = (field) => nameOf(field).includes('start');
   const ordered = [...fields.filter(isStart), ...fields.filter((field) => !isStart(field))];
 
+  // `context` carries values from one field to the next: the marker and the chosen start date and time.
   const context = { marker, startDate: null, startTime: null };
   const attributes = {};
   for (const field of ordered) {
@@ -40,6 +46,8 @@ export function buildAttributes(fields, marker) {
   return attributes;
 }
 
+// Returns a value for one field, or null to leave it out.
+// Tried in this order: user fields, skipped types, typed fields, the field's name, the remaining types.
 function generateValue(field, context) {
   const name = nameOf(field);
   const type = field.type;
@@ -51,6 +59,7 @@ function generateValue(field, context) {
     return null;
   }
 
+  // Types that decide the value on their own, whatever the field is called.
   switch (type) {
     case 'bool':
       return Math.random() < 0.5;
@@ -95,6 +104,7 @@ function generateValue(field, context) {
     return `https://example.com/${pick(WORDS)}`;
   }
 
+  // Nothing in the name matched: fall back to the field's type.
   switch (type) {
     case 'text':
     case 'textarea':
@@ -120,6 +130,7 @@ function enumOptions(field) {
   return values.filter((value) => value !== '' && value !== null && value !== undefined);
 }
 
+// Start: within 30 days. Due or end: 1-14 days after the start. Any other date: within 30 days.
 function dateValue(name, context) {
   if (name.includes('start')) {
     context.startDate = Date.now() + randomInt(0, 30) * DAY;
@@ -131,6 +142,7 @@ function dateValue(name, context) {
   return new Date(Date.now() + randomInt(1, 30) * DAY);
 }
 
+// Start: within 30 days. End: 30 minutes to 4 hours after the start. Any other: within the past year.
 function dateTimeValue(name, context) {
   if (name.includes('start')) {
     context.startTime = Date.now() + randomInt(1, 30 * 24 * 60) * 60 * 1000;
@@ -142,6 +154,7 @@ function dateTimeValue(name, context) {
   return new Date(Date.now() - randomInt(0, 365) * DAY);
 }
 
+// One part of an address, chosen by the field name. Anything else gets a street.
 function addressValue(name) {
   if (name.includes('city')) return pick(CITIES);
   if (name.includes('state')) return pick(STATES);
@@ -150,6 +163,7 @@ function addressValue(name) {
   return `${randomInt(1, 999)} Example Street`;
 }
 
+// Small helpers: the field name in lowercase, a random item, a random whole number, an amount, a sentence.
 function nameOf(field) {
   return (field.name || '').toLowerCase();
 }

@@ -6,6 +6,7 @@ export const ALLOWED_DOMAINS = ['simplecrmdev.com', 'simplecrmondemand.com'];
 // These hosts are always refused.
 export const BLOCKED_HOSTS = ['internalcrmv267baseline.simplecrmondemand.com'];
 
+// Settings that must be in the .env file.
 const REQUIRED_KEYS = [
   'CRM_HOST',
   'CRM_CLIENT_ID',
@@ -14,6 +15,7 @@ const REQUIRED_KEYS = [
   'CRM_PASSWORD',
 ];
 
+// Filled on the first call, so the checks run only once.
 let environment = null;
 
 // Returns the validated settings, or throws before any request can be made.
@@ -24,7 +26,9 @@ export function getEnvironment() {
   return environment;
 }
 
+// Checks every setting and returns them in one object. Throws at the first problem.
 function loadEnvironment() {
+  // Every required setting must be present.
   const missing = REQUIRED_KEYS.filter((key) => !__ENV[key]);
   if (missing.length > 0) {
     throw new Error(`Missing settings: ${missing.join(', ')}. Add them to .env.`);
@@ -48,6 +52,7 @@ function loadEnvironment() {
     );
   }
 
+  // What the rest of the code uses. baseUrl has passed the host rules.
   return {
     testId,
     passwordEncrypted,
@@ -61,6 +66,7 @@ function loadEnvironment() {
   };
 }
 
+// Returns the base URL when the host is allowed, otherwise throws.
 function checkHost(url) {
   // https only, with an optional base path. As in Locust, "/Api/V8/..." is added after it:
   //   https://qa-be.example.com          -> https://qa-be.example.com/Api/V8/auth/login
@@ -70,6 +76,7 @@ function checkHost(url) {
     throw new Error('CRM_HOST must look like https://host.example.com or https://host.example.com/api.');
   }
 
+  // A blocked host is refused first. Any other host must be under an allowed domain.
   const host = match[1].toLowerCase();
   if (BLOCKED_HOSTS.includes(host)) {
     throw new Error(`Host "${host}" is in BLOCKED_HOSTS. No request was sent.`);
@@ -79,5 +86,6 @@ function checkHost(url) {
       `Host "${host}" is not under ALLOWED_DOMAINS (config/environments.js). No request was sent.`
     );
   }
+  // Rebuilt from the checked parts: host, optional port, optional base path.
   return `https://${host}${match[2] || ''}${match[3]}`;
 }

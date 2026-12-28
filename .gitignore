@@ -1,5 +1,7 @@
+# Settings files hold credentials. Only the example is committed.
 .env
 .env.*
 !.env.example
+# Test output and generated test data.
 results/
 data/generated/

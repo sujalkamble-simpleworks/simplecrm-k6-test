@@ -19,17 +19,20 @@ export async function createLead() {
   thinkTime(1, 3); // Locust's wait_time; it also slows down retries after a failed login
 }
 
+// Opens the lead form, fills it in and saves it. A failed step is logged and ends the iteration.
 function submitLead(session) {
   const form = getLeadForm(session.headers);
   if (!expectStatus(form, 'lead form', [200])) {
     return;
   }
 
+  // Fill in every field the form offers. The run marker goes into last_name.
   const lead = buildLead(layoutFields(jsonBody(form)), uniqueMarker());
   if (!expectTrue(lead, 'lead form', 'has a last_name field')) {
     return;
   }
 
+  // Save it and check that the CRM returned an id. Only the run's first lead is logged.
   const response = postLead(session.headers, lead);
   if (!expectStatus(response, 'create lead', [201])) {
     return;

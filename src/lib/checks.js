@@ -42,6 +42,7 @@ export function jsonBody(response) {
 
 // The CRM's own error message, or '' when there is none. Mask credentials before logging it.
 export function errorMessage(response) {
+  // Covers OAuth errors (error, error_description), plain messages, and JSON:API errors[].
   const data = jsonBody(response);
   const details = [].concat(data.errors || [])[0] || {};
   return [data.error, data.error_description, data.message, details.title, details.detail]
@@ -56,6 +57,7 @@ function describeError(response) {
     const fields = Object.keys(jsonBody(response)).join(', ');
     return response.error || `No error message. Response fields: ${fields || 'none'}`;
   }
+  // Replace any credential that appears in the message with ***, then keep at most 300 characters.
   for (const secret of Object.values(getEnvironment().credentials)) {
     text = text.split(secret).join('***');
   }

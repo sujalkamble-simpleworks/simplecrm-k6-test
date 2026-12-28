@@ -1,7 +1,9 @@
+// Requests for the Leads module. The `module` tag lets results be split per module.
 import { request } from '../lib/http-client.js';
 
 const MODULE = 'Leads';
 
+// The fields of the lead create form, as the CRM's own screen gets them.
 export function getLeadForm(headers) {
   return request('GET', `/Api/V8/layout/CreateView/${MODULE}/1`, {
     name: 'GET /layout/CreateView/:module',
@@ -10,6 +12,7 @@ export function getLeadForm(headers) {
   });
 }
 
+// Saves a new lead. A 201 response holds the new lead's id.
 export function createLead(headers, attributes) {
   return request('POST', '/Api/V8/module', {
     name: 'POST /module',
@@ -29,6 +32,7 @@ export function searchLeads(headers, text, page) {
   );
 }
 
+// Deletes one lead by id. Only the cleanup script uses this.
 export function deleteLead(headers, id) {
   return request('DELETE', `/Api/V8/module/${MODULE}/${encodeURIComponent(id)}?timestamp=${Date.now()}`, {
     name: 'DELETE /module/:module/:id',

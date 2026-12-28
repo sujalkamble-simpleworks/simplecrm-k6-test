@@ -4,6 +4,8 @@
 #   run.ps1 -Journey create-lead     choose what the user does (default: access)
 #   run.ps1 inspect                  validate the script, sends nothing
 #   run.ps1 cleanup -RunId <run ID>  list the leads that run created; add -Delete to delete them
+
+# Options. The patterns stop -Instance and -RunId from pointing to files in other folders.
 param(
     [ValidateSet('run', 'inspect', 'cleanup')][string]$Command = 'run',
     [ValidatePattern('^[A-Za-z0-9_-]*$')][string]$Instance = '',
@@ -12,14 +14,18 @@ param(
     [switch]$Delete
 )
 
+# Stop on any error, and work from the project folder so relative paths resolve.
 $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath (Split-Path -Parent $PSScriptRoot)
 
+# Cleanup must be told which run to clean up.
 if ($Command -eq 'cleanup' -and -not $RunId) {
     Write-Host 'Add -RunId with the run ID that the test printed, for example k6-20261223-161423.'
     exit 1
 }
 
+# Load .env or .env.<Instance> into environment variables. inspect sends nothing, so it skips this.
+# Only NAME=value lines are read; comments and blank lines are skipped, and quotes around values are removed.
 if ($Command -ne 'inspect') {
     $envFile = if ($Instance) { ".env.$Instance" } else { '.env' }
     if (-not (Test-Path -LiteralPath $envFile)) {
@@ -38,6 +44,8 @@ if ($Command -ne 'inspect') {
     }
 }
 
+# Set what k6 reads: the journey, and the run ID. A new run gets a run ID from the current time;
+# cleanup reuses the ID of the run it cleans up and deletes only when CLEANUP_DELETE is "yes".
 if ($Journey) { $env:JOURNEY = $Journey }
 if ($Command -eq 'cleanup') {
     $env:TEST_ID = $RunId
@@ -55,6 +63,7 @@ if (-not (Get-Command k6 -ErrorAction SilentlyContinue)) {
     }
 }
 
+# Start k6 and pass on its exit code, so a failed test fails this script too.
 # Values reach k6 as environment variables, not arguments, so they stay out of process lists.
 if ($Command -eq 'cleanup') { & k6 run scripts/cleanup.js } else { & k6 $Command src/main.js }
 exit $LASTEXITCODE

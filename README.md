@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 # CRM load tests (k6)
 
 Current step: login and create lead, with one user (smoke). There are no load profiles yet.
@@ -55,8 +54,10 @@ powershell -ExecutionPolicy Bypass -File scripts/run.ps1 cleanup -Instance basel
 ```
 
 Only leads with the exact run ID in their name are deleted. If the CRM returns any other lead, the script stops
-without deleting anything. On Linux or macOS use `bash scripts/run.sh cleanup baseline-dev <run ID> [--delete]`.
-On Linux or macOS use `bash scripts/run.sh inspect` and `JOURNEY=create-lead bash scripts/run.sh run <name>`.
+without deleting anything.
+
+On Linux or macOS use `bash scripts/run.sh inspect`, `JOURNEY=create-lead bash scripts/run.sh run <name>`
+and `bash scripts/run.sh cleanup <name> <run ID> [--delete]`.
 
 ## Files
 
@@ -79,6 +80,3 @@ On Linux or macOS use `bash scripts/run.sh inspect` and `JOURNEY=create-lead bas
 | `docs/migration-map.md` | Analysis of the Locust project |
 
 Empty for now: `data/`, `ci/`.
-=======
-# simplecrm-k6-test
->>>>>>> 0c7864f05e88453213cdc9183c4d92a0002f3ca0

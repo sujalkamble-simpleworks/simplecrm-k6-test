@@ -13,6 +13,7 @@ export function layoutFields(body) {
 
 // Returns the records of a ListView response, or null when it has an unknown shape.
 export function listRecords(body) {
+  // Records are either nested under templateMeta, like CreateView fields, or directly in data.
   const data = body?.data;
   if (Array.isArray(data?.templateMeta?.data)) {
     return data.templateMeta.data;

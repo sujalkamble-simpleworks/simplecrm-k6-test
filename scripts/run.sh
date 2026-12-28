@@ -6,9 +6,13 @@
 #   scripts/run.sh cleanup automate-be <run ID> [--delete]
 #                                       list, or delete, the leads that run created
 #   JOURNEY=create-lead scripts/run.sh  choose what the user does (default: access)
+
+# Stop on any error or unset variable, and work from the project folder so relative paths resolve.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+# Read and check the arguments: command, instance name, run ID (cleanup only).
+# The patterns stop the instance name and run ID from pointing to files in other folders.
 command="${1:-run}"
 instance="${2:-}"
 run_id="${3:-}"
@@ -18,6 +22,8 @@ if [[ ! "$command" =~ ^(run|inspect|cleanup)$ ]] || [[ "$command" == cleanup && 
   exit 2
 fi
 
+# Load .env or .env.<instance> into environment variables. inspect sends nothing, so it skips this.
+# Only NAME=value lines are read; Windows line endings, trailing spaces and quotes around values are removed.
 if [[ "$command" != inspect ]]; then
   env_file=".env${instance:+.$instance}"
   if [[ ! -f "$env_file" ]]; then
@@ -39,6 +45,8 @@ if [[ "$command" != inspect ]]; then
   done < "$env_file"
 fi
 
+# Choose the script and the run ID. A new run gets a run ID from the current time;
+# cleanup reuses the ID of the run it cleans up and deletes only with --delete.
 script=src/main.js
 if [[ "$command" == cleanup ]]; then
   export TEST_ID="$run_id" CLEANUP_DELETE=no
@@ -48,5 +56,6 @@ if [[ "$command" == cleanup ]]; then
 fi
 export TEST_ID="${TEST_ID:-k6-$(date +%Y%m%d-%H%M%S)}"
 
+# Start k6 in place of this shell, so its exit code becomes this script's.
 # Values reach k6 as environment variables, not arguments, so they stay out of process lists.
 exec k6 "$command" "$script"

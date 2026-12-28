@@ -3,6 +3,7 @@
 #   set-password.ps1 -Instance baseline-dev    update .env.baseline-dev
 param([ValidatePattern('^[A-Za-z0-9_-]*$')][string]$Instance = '')
 
+# Find the settings file to update. It must already exist.
 $ErrorActionPreference = 'Stop'
 $name = if ($Instance) { ".env.$Instance" } else { '.env' }
 $path = Join-Path (Split-Path -Parent $PSScriptRoot) $name
@@ -11,6 +12,7 @@ if (-not (Test-Path -LiteralPath $path)) {
     exit 1
 }
 
+# Ask for the password without showing it. Over 100 characters means an encrypted value, which is refused.
 $secure = Read-Host "Normal password for $name (hidden while you type)" -AsSecureString
 $password = (New-Object System.Net.NetworkCredential('', $secure)).Password
 if ($password.Length -eq 0 -or $password.Length -gt 100) {
@@ -18,7 +20,8 @@ if ($password.Length -eq 0 -or $password.Length -gt 100) {
     exit 1
 }
 
-# Quoted, so that spaces at either end are kept. All other settings stay as they are.
+# Replace the two password lines and keep every other line. Saved as UTF-8 without a BOM.
+# Quoted, so that spaces at either end are kept.
 $lines = @(Get-Content -LiteralPath $path -Encoding UTF8 |
     Where-Object { $_ -notmatch '^\s*(CRM_PASSWORD|CRM_PASSWORD_ENCRYPTED)\s*=' })
 $lines += "CRM_PASSWORD=`"$password`""

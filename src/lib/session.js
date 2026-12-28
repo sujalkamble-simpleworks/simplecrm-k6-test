@@ -16,6 +16,7 @@ export async function getSession() {
   return session;
 }
 
+// Logs out and forgets the token, so the next getSession() logs in again.
 export function endSession() {
   if (!session) {
     return;
@@ -25,6 +26,7 @@ export function endSession() {
   expectStatus(response, 'logout', [200, 204]);
 }
 
+// Logs in and builds the headers that every later request sends. Returns null on failure.
 async function openSession() {
   const response = await sendLogin();
   if (!response || !expectStatus(response, 'login', [200])) {
@@ -49,11 +51,13 @@ async function openSession() {
 
 // Returns the login response, or null when the CRM gave no key to encrypt the password with.
 async function sendLogin() {
+  // A pre-encrypted password is sent as it is.
   const { credentials, passwordEncrypted } = getEnvironment();
   if (passwordEncrypted) {
     return login(credentials);
   }
 
+  // A normal password is encrypted with the CRM's current public key. At most two tries.
   let response = null;
   for (let attempt = 1; attempt <= 2; attempt += 1) {
     const publicKey = fetchPublicKey();
@@ -72,6 +76,8 @@ async function sendLogin() {
   return response;
 }
 
+// Gets the public key from /public/meta. Returns null when the CRM offers none.
+// Only the first VU logs the key's fingerprint, to keep the output short.
 function fetchPublicKey() {
   const response = getPublicMeta();
   if (!expectStatus(response, 'public key', [200])) {
