@@ -21,7 +21,7 @@ export async function createRecord() {
     openFrontPage(session);
     createTestRecord(session, shuffle(usableModules()));
   }
-  thinkTime(9, 18); // Locust waits 8-15 s after this task, plus its general 1-3 s
+  thinkTime(1, 3); // shorter than Locust, which waits longer after this task
 }
 
 // The modules to test, without the ones whose form this VU could not fill in.

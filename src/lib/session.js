@@ -7,9 +7,14 @@ import { encryptPassword } from './password.js';
 
 // k6 gives each VU its own copy of this module, so each VU has its own session.
 let session = null;
+// True after the CRM refused the login. Trying a wrong password again and again could lock the account.
+let isRefused = false;
 
 // Returns { headers, expiresIn }, logging in only when needed, or null if login failed.
 export async function getSession() {
+  if (isRefused) {
+    return null;
+  }
   if (!session || (session.refreshAt && Date.now() >= session.refreshAt)) {
     session = await openSession();
   }
@@ -28,6 +33,7 @@ export function endSession() {
 async function openSession() {
   const response = await sendLogin();
   if (!response || !expectStatus(response, 'login', [200])) {
+    isRefused = [400, 401, 403].includes(response?.status);
     return null;
   }
   const data = jsonBody(response);

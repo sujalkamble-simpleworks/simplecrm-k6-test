@@ -15,7 +15,7 @@ export async function searchPanel() {
     openFrontPage(session);
     openSearchPanel(session, pick(getModules()));
   }
-  thinkTime(3, 8); // Locust waits 2-5 s after this task, plus its general 1-3 s
+  thinkTime(1, 3); // shorter than Locust, which waits longer after this task
 }
 
 // Returns the fields k6 can search, or null when the panel could not be read.

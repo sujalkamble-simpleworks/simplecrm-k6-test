@@ -2,7 +2,8 @@
 #   run.ps1                          use .env
 #   run.ps1 -Instance automate-be    use .env.automate-be
 #   run.ps1 -Journey convert-lead    choose what the user does (default: access)
-#   run.ps1 -Dashboard               save an HTML report with graphs, and watch longer tests live
+#   run.ps1 -Profile light           choose how much load to apply (default: smoke), see README.md
+#   run.ps1 -Dashboard               also save graphs, watch longer tests live, and open the results
 #   run.ps1 inspect                  validate the script, sends nothing
 #   run.ps1 modules                  save the CRM's module list to data/
 #   run.ps1 health                   check that the CRM answers and login works, creates nothing
@@ -11,6 +12,7 @@ param(
     [ValidateSet('run', 'inspect', 'cleanup', 'modules', 'health')][string]$Command = 'run',
     [ValidatePattern('^[A-Za-z0-9_-]*$')][string]$Instance = '',
     [string]$Journey = '',
+    [Alias('Profile')][string]$LoadProfile = '',
     [switch]$Dashboard,
     [ValidatePattern('^[A-Za-z0-9-]*$')][string]$RunId = '',
     [switch]$Delete
@@ -48,6 +50,7 @@ if ($Command -ne 'inspect') {
 }
 
 if ($Journey) { $env:JOURNEY = $Journey }
+if ($LoadProfile) { $env:PROFILE = $LoadProfile }
 if ($Command -eq 'cleanup') {
     $env:TEST_ID = $RunId
     $env:CLEANUP_DELETE = if ($Delete) { 'yes' } else { 'no' }
@@ -64,23 +67,26 @@ if (-not (Get-Command k6 -ErrorAction SilentlyContinue)) {
     }
 }
 
+# The timings of every API are saved here at the end of a test.
+if ($Command -eq 'run') { New-Item -ItemType Directory -Force -Path results | Out-Null }
+$apiPage = "results/$($env:TEST_ID)-apis.html"
+$openPage = $Dashboard -and $env:K6_WEB_DASHBOARD_OPEN -ne 'false'
+
 # k6's own web dashboard. Any K6_WEB_DASHBOARD_... setting that is already set is kept.
 if ($Dashboard) {
     $report = "results/$env:TEST_ID.html"
-    New-Item -ItemType Directory -Force -Path results | Out-Null
     $env:K6_WEB_DASHBOARD = 'true'
     $env:K6_WEB_DASHBOARD_EXPORT = $report
 
-    # The live page of k6 2.4.0 goes blank when it updates before the first iteration has finished.
-    # A smoke test is one iteration, so it only gets the report. The short period gives k6 enough data for it.
+    # A smoke test is too short to watch, so it only gets the report. The short period gives k6 enough data for it.
     $isSmoke = -not $env:PROFILE -or $env:PROFILE -eq 'smoke'
-    $openReport = $isSmoke -and $env:K6_WEB_DASHBOARD_OPEN -ne 'false'
     if ($isSmoke) {
         $defaults = @{ PORT = '-1'; PERIOD = '1s' }
         $env:K6_WEB_DASHBOARD_OPEN = 'false'
     } else {
-        $defaults = @{ OPEN = 'true'; PERIOD = '30s' }
-        Write-Host 'Dashboard: k6 keeps running until you close its browser tab.'
+        # Without HOST, other computers on the network could open the page.
+        $defaults = @{ HOST = '127.0.0.1'; OPEN = 'true'; PERIOD = '5s' }
+        Write-Host 'Live dashboard: http://127.0.0.1:5665 (close its browser tab when the test is done, then k6 lists the time of every API)'
     }
     foreach ($name in $defaults.Keys) {
         if (-not [Environment]::GetEnvironmentVariable("K6_WEB_DASHBOARD_$name")) {
@@ -94,11 +100,13 @@ switch ($Command) {
     'cleanup' { & k6 run scripts/cleanup.js }
     'modules' { & k6 run scripts/fetch-modules.js }
     'health' { & k6 run scripts/healthcheck.js }
-    default { & k6 $Command src/main.js }
+    # Without this option, inspect ignores JOURNEY and PROFILE.
+    'inspect' { & k6 inspect --include-system-env-vars src/main.js }
+    default { & k6 run src/main.js }
 }
 $result = $LASTEXITCODE
 if ($Dashboard -and (Test-Path -LiteralPath $report)) {
-    Write-Host "Report: $report"
-    if ($openReport) { Invoke-Item -LiteralPath $report }
+    Write-Host "Graphs: $report"
 }
+if ($openPage -and (Test-Path -LiteralPath $apiPage)) { Invoke-Item -LiteralPath $apiPage }
 exit $result

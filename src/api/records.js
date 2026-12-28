@@ -65,6 +65,12 @@ export function searchRecords(headers, module, { field, operator, value }, page)
   );
 }
 
+// The CRM remembers each user's last search and applies it to every list they open later.
+// A search for everything replaces it, so the lists are complete again.
+export function clearSearch(headers, module, nameKey) {
+  return searchRecords(headers, module, { field: nameKey, operator: 'like', value: '' }, 1);
+}
+
 export function deleteRecord(headers, module, id) {
   return request('DELETE', `/Api/V8/module/${module}/${encodeURIComponent(id)}?timestamp=${Date.now()}`, {
     name: 'DELETE /module/:module/:id',

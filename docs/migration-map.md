@@ -252,14 +252,16 @@ An encrypted password is still a working credential here, because the login endp
 
 The login figure matches the recorded run (`reports/prod_1user_stats.csv`: 0.337 req/s, 19 requests, 0 failures). The mixed-flow figure is **calculated only**; no recorded run of it exists.
 
-### How k6 rates will be set
+### How k6 sets the rates
 
-1. Start from the expected peak in requests per second. **Currently unknown.**
-2. Iterations per second = peak requests per second / average requests per iteration (1.26 for the mixed flow).
-3. Split by the traffic shares in section 2.3.
-4. `preAllocatedVUs` = iterations per second x average iteration seconds x 1.2 headroom (assumed), with `maxVUs` at twice that (assumed).
+`config/profiles/capacity.js` holds the calculation:
 
-Example only: a peak of 100 req/s would need about 79 iterations/s, and roughly 680 VUs if think time is kept.
+1. Start from the number of people who use the CRM at the same moment in the busiest hour (`PEAK_USERS`). **Currently unknown**; 50 is an example.
+2. Tasks per minute = `PEAK_USERS` x 60 / seconds per task. The seconds are the average pause of the journey plus an assumed answer time.
+3. Each profile uses a share of that rate, for example 50% for `baseline` and up to 400% for `stress`.
+4. `preAllocatedVUs` = users at the busiest point x 1.5, with `maxVUs` at 3 times those users (both assumed).
+
+The `mixed` journey uses the traffic shares in section 2.3. Any other journey tests a single task.
 
 ## 11. Mapping to the k6 project
 
@@ -272,9 +274,10 @@ Example only: a peak of 100 req/s would need about 79 iterations/s, and roughly 
 | `leadsflow.py`, lead tasks | `src/journeys/convert-lead.js` (creates a lead, then converts it) |
 | `self_harvesting.py`, `create_record_task` | `src/journeys/create-record.js`. Opens the form before every record, as a user does; Locust opens it once per module. Skips modules with a required field it cannot fill in: on baseline-dev, Documents (`filename`) and AOK_KnowledgeBase (`author`) |
 | `self_harvesting.py`, `update_record_task` | `src/journeys/update-record.js`. Only updates records that the same VU created, one per module, which fixes B8 for updates. The first pick of a module therefore costs a form and a create on top of the update |
+| `self_harvesting.py`, the weighted mix (section 2.3) | `src/journeys/mixed.js`. Same weights, without `mass_update_task` and `convert_existing_lead_task`, so 21 instead of 23 |
 | `self_harvesting.py`, `calendar_view_task` | `src/journeys/calendar.js`. TODO: like Locust it always opens the calendar of user 1 (admin); open each test user's own calendar once there are separate test users |
 | `self_harvesting.py`, `mass_export_task` | `src/journeys/mass-export.js`. Opens a list first when it knows no records yet; Locust skips the export then |
-| `self_harvesting.py`, search tasks | `src/journeys/search-panel.js` and `src/journeys/filtered-search.js`. Result IDs are read with the shared list parser, which fixes B3. On baseline-dev the panel lists its fields under `data.attributes.basic_search`, with dropdowns of type `multienum`. Locust cannot read that, so there its filtered search always searches `name` for "a". k6 reads it, and reports and skips a panel without searchable fields |
+| `self_harvesting.py`, search tasks | `src/journeys/search-panel.js` and `src/journeys/filtered-search.js`. Result IDs are read with the shared list parser, which fixes B3. On baseline-dev the panel lists its fields under `data.attributes.basic_search`, with dropdowns of type `multienum`. Locust cannot read that, so there its filtered search always searches `name` for "a". k6 reads it, and reports and skips a panel without searchable fields. `filtered-search` then sends one extra request that clears the search, see 5.4 |
 | Other `self_harvesting.py` tasks | `src/journeys/` mass-update |
 | Task weights | `config/traffic-mix.js` |
 | `faker_utils.py`, `utils/payloads.py` | `src/payloads/` |

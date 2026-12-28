@@ -22,7 +22,7 @@ export async function updateRecord() {
       change(session, record);
     }
   }
-  thinkTime(6, 13); // Locust waits 5-10 s after this task, plus its general 1-3 s
+  thinkTime(1, 3); // shorter than Locust, which waits longer after this task
 }
 
 function getOwnRecord(session) {

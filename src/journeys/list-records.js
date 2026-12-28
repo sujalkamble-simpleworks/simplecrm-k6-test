@@ -16,7 +16,7 @@ export async function listRecords() {
     openFrontPage(session);
     openList(session, pick(getModules()), randomInt(1, 5));
   }
-  thinkTime(3, 7); // Locust waits 2-4 s after this task, plus its general 1-3 s
+  thinkTime(1, 3); // shorter than Locust, which waits longer after this task
 }
 
 // Returns a random module that has records, or null when there is none or a list failed.
